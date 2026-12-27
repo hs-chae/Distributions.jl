@@ -93,9 +93,10 @@ end
 
 function cf(d::DiscreteUniform, t::Real)
     a, b = d.a, d.b
-    u = b - a + 1
-    result = (im*cos(t*(a+b)/2) + sin(t*(a-b-1)/2)) / (u*sin(t/2))
-    return iszero(t) ? one(result) : result
+    θ = rem2pi(float(t), RoundNearest)
+    u = widen(b) - a + 1
+    h = θ / (2 * oftype(θ, π))
+    return cis(θ * (oftype(θ, widen(a) + b) / 2)) * (sinc(u*h) / sinc(h))
 end
 
 

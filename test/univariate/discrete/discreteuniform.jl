@@ -28,3 +28,26 @@ end
         @test fit(DiscreteUniform, data) == DiscreteUniform(10, 20)
     end
 end
+
+@testset "characteristic function equals the probability mass sum" begin
+    for (a, b) in ((0, 0), (-3, -3), (-4, 2), (1, 5), (0, 7)),
+        t in (0.0, -1.0, 1.0, -2pi, 2pi, 2pi - 1e-12, 2pi + 1e-12)
+        reference = setprecision(256) do
+            sum(cis(BigFloat(k) * BigFloat(t)) for k in a:b) / (b - a + 1)
+        end
+        got = cf(DiscreteUniform(a, b), t)
+        @test isapprox(got, reference; atol=2e-13, rtol=2e-13)
+        @test isapprox(cf(DiscreteUniform(a, b), -t), conj(got); atol=2e-13)
+        @test abs(got) <= 1 + 2e-13
+    end
+end
+
+@testset "characteristic function working precision" begin
+    d = DiscreteUniform(-2, 4)
+    @test cf(d, Float32(0.3)) isa ComplexF32
+    setprecision(256) do
+        t = BigFloat(1) / 3
+        reference = sum(cis(BigFloat(k) * t) for k in -2:4) / 7
+        @test isapprox(cf(d, t), reference; atol=big"1e-70", rtol=big"1e-70")
+    end
+end
