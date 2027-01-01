@@ -51,3 +51,15 @@ end
         @test isapprox(cf(d, t), reference; atol=big"1e-70", rtol=big"1e-70")
     end
 end
+
+
+@testset "large integer characteristic phase" begin
+    for T in (Float32, Float64), a in (2^53+1, -(2^53+1), typemax(Int)-8, typemin(Int)+8), width in (0,1,3), t in T.((0, 1, -1, 4, 2pi, prevfloat(2pi), nextfloat(2pi)))
+        d = DiscreteUniform(a,a+width)
+        expected = setprecision(BigFloat,256) do
+            Complex{T}(sum(cis(BigFloat(k)*BigFloat(t)) for k in a:(a+width))/(width+1))
+        end
+        @test cf(d,t) isa Complex{T}
+        @test cf(d,t) ≈ expected atol=4eps(T) rtol=4eps(T)
+    end
+end

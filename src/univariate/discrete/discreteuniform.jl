@@ -95,6 +95,17 @@ function cf(d::DiscreteUniform, t::Real)
     a, b = d.a, d.b
     θ = rem2pi(float(t), RoundNearest)
     u = widen(b) - a + 1
+    # Large integer offsets must survive both conversion and phase reduction.
+    # Extra precision also prevents a reduced-angle error being amplified by a.
+    if isfinite(θ) && max(abs(widen(a)), abs(widen(b))) > maxintfloat(θ) / 2
+        bits = max(precision(θ), 256) + 2sizeof(Int)*8
+        return setprecision(BigFloat, bits) do
+            angle = BigFloat(t)
+            phase = cis(angle * ((BigFloat(a) + BigFloat(b)) / 2))
+            ratio = iszero(angle) ? one(angle) : sin(BigFloat(u)*angle/2) / (BigFloat(u)*sin(angle/2))
+            Complex{typeof(θ)}(phase * ratio)
+        end
+    end
     h = θ / (2 * oftype(θ, π))
     return cis(θ * (oftype(θ, widen(a) + b) / 2)) * (sinc(u*h) / sinc(h))
 end
